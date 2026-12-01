@@ -83,6 +83,11 @@ describe('Format', () => {
     expect(dateio().format('S')).toBe(moment().format('ss'));
   });
 
+  test('Format UTC offset (Z)', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.format('Z')).toBe(moment(date.toDate()).format('Z'));
+  });
+
   test('Format with formatStr', () => {
     const sundayDate = '2000-01-02';
     expect(dateio(sundayDate).format('Y M D w h i s')).toBe(moment(sundayDate).format('YYYY MM DD d H m s'));

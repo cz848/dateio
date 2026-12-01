@@ -37,6 +37,7 @@ module.exports = {
     }],
     // 禁用console
     'no-console': 'off',
+    'no-bitwise': 'off',
     // 禁用debugger
     'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'off',
     // 禁止对 function 的参数进行重新赋值

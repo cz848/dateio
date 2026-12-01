@@ -12,7 +12,7 @@ const zeroFill = (number, targetLength) => `00${number}`.slice(-targetLength || 
 const isDefined = value => value != null;
 
 // 匹配不同方法的正则
-const formatsRegExp = /MS|ms|[YMDWHISAUymdwhisau]/g;
+const formatsRegExp = /MS|ms|[YMDWHISAUZymdwhisau]/g;
 const getUnitRegExp = /^(?:MS|ms|[YMDWHISAUymdwhisau])$/;
 const setUnitRegExp = /^(?:ms|[Uymdwhisu])$/;
 const addUnitRegExp = /^([+-]?(?:\d*\.)?\d+)(ms|[ymdwhis])?$/;
@@ -42,6 +42,7 @@ const locale = config => {
 
 // from moment.js in order to keep the same result
 const monthDiff = (a, b) => {
+  if (a.d() < b.d()) return -monthDiff(b, a);
   const wholeMonthDiff = (b.y() - a.y()) * 12 + (b.m() - a.m());
   const anchor = a.clone().add(wholeMonthDiff, 'm');
   const anchor2 = a.clone().add(wholeMonthDiff + (b > anchor ? 1 : -1), 'm');
@@ -196,6 +197,13 @@ class DateIO {
     return this.a().toUpperCase();
   }
 
+  // UTC 偏移量
+  Z() {
+    const offset = this.$date.getTimezoneOffset();
+    const absOffset = Math.abs(offset);
+    return `${offset > 0 ? '-' : '+'}${zeroFill(absOffset / 60 | 0)}:${zeroFill(absOffset % 60)}`;
+  }
+
   // unix 偏移量 (毫秒)
   // 0...1571136267050
   u(input) {
@@ -291,7 +299,7 @@ class DateIO {
   // 是否为闰年
   isLeapYear() {
     const y = this.y();
-    return y % 100 ? y % 4 === 0 : y % 400 === 0;
+    return y % (y % 100 ? 4 : 400) === 0;
   }
 
   // 获取某月有多少天
