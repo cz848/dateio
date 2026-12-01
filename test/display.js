@@ -88,6 +88,17 @@ describe('Format', () => {
     expect(date.format('Z')).toBe(moment(date.toDate()).format('Z'));
   });
 
+  test.each([
+    [210, '-03:30'],
+    [-330, '+05:30'],
+  ])('Format timezone offset %i as %s', (minutes, expected) => {
+    const date = dateio('2018-05-02 01:10:00');
+    const offset = jest.spyOn(date.$date, 'getTimezoneOffset').mockReturnValueOnce(minutes);
+    const formatted = date.format('Z');
+    offset.mockRestore();
+    expect(formatted).toBe(expected);
+  });
+
   test('Format with formatStr', () => {
     const sundayDate = '2000-01-02';
     expect(dateio(sundayDate).format('Y M D w h i s')).toBe(moment(sundayDate).format('YYYY MM DD d H m s'));
@@ -159,6 +170,14 @@ describe('Difference', () => {
   test('Unknown string diff', () => {
     expect(dateio().diff('2018-10-11', 'unknownString')).toBe(dateio().diff('2018-10-11', 'ms'));
   });
+
+  test('Fractional month diff past a clamped month end', () => {
+    const start = '2021-01-31 00:00:00';
+    const end = '2021-02-28 12:00:00';
+    const expected = moment(start).diff(moment(end), 'months', true);
+    expect(dateio(start).diff(end, 'm', true)).toBe(expected);
+    expect(dateio(end).diff(start, 'm', true)).toBe(-expected);
+  });
 });
 
 describe('Timestamp', () => {
@@ -176,6 +195,36 @@ describe('Timestamp', () => {
 test('Days in Month', () => {
   expect(dateio().daysInMonth()).toBe(moment().daysInMonth());
   expect(dateio('2014-01-31').daysInMonth()).toBe(moment('20140131').daysInMonth());
+});
+
+describe('Day of Year', () => {
+  test('Get day number in leap and common years', () => {
+    ['2020-01-01', '2020-02-29', '2020-12-31', '2019-12-31'].forEach(input => {
+      const date = dateio(input);
+      const expected = moment(input).dayOfYear();
+      expect(date.dayOfYear()).toBe(expected);
+      expect(date.dayOfYear(undefined)).toBe(expected);
+      expect(date.dayOfYear(null)).toBe(expected);
+      expect(date.format('Y-M-D')).toBe(input);
+    });
+  });
+
+  test('Set day number and overflow across years', () => {
+    [1, 60, 365, 366, 367, 0, -10, '60', '', false].forEach(input => {
+      const date = dateio('2020-06-15 12:34:56');
+      expect(date.dayOfYear(input)).toBe(date);
+      expect(+date).toBe(+moment('2020-06-15 12:34:56').dayOfYear(+input));
+    });
+  });
+
+  test('Invalid day number preserves the original date', () => {
+    [NaN, 'none'].forEach(input => {
+      const date = dateio('2020-06-15 12:34:56');
+      const timestamp = +date;
+      expect(date.dayOfYear(input)).toBe(date);
+      expect(+date).toBe(timestamp);
+    });
+  });
 });
 
 test('As Javascript Date -> toDate', () => {
