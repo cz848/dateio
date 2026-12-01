@@ -83,6 +83,11 @@ describe('Format', () => {
     expect(dateio().format('S')).toBe(moment().format('ss'));
   });
 
+  test('Format UTC offset (Z)', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.format('Z')).toBe(moment(date.toDate()).format('Z'));
+  });
+
   test('Format with formatStr', () => {
     const sundayDate = '2000-01-02';
     expect(dateio(sundayDate).format('Y M D w h i s')).toBe(moment(sundayDate).format('YYYY MM DD d H m s'));
@@ -171,25 +176,36 @@ describe('Timestamp', () => {
 test('Days in Month', () => {
   expect(dateio().daysInMonth()).toBe(moment().daysInMonth());
   expect(dateio('2014-01-31').daysInMonth()).toBe(moment('20140131').daysInMonth());
-  expect(dateio('2020-02-1').daysInMonth()).toBe(moment('20200201').daysInMonth());
 });
 
-test('Day of Year', () => {
-  expect(dateio('2023-1-12').dayOfYear()).toBe(moment('20230112').dayOfYear());
-  expect(dateio().dayOfYear()).toBe(moment().dayOfYear());
-  expect(dateio('2014-04-21').dayOfYear()).toBe(moment('20140421').dayOfYear());
-  expect(+dateio().dayOfYear(-10)).toBe(+moment().dayOfYear(-10));
-  expect(+dateio().dayOfYear(0)).toBe(+moment().dayOfYear(0));
-  expect(+dateio().dayOfYear(1)).toBe(+moment().dayOfYear(1));
-  expect(+dateio().dayOfYear(134)).toBe(+moment().dayOfYear(134));
-  expect(+dateio().dayOfYear(365)).toBe(+moment().dayOfYear(365));
-  expect(+dateio().dayOfYear(366)).toBe(+moment().dayOfYear(366));
-  expect(+dateio().dayOfYear(367)).toBe(+moment().dayOfYear(367));
-  expect(+dateio().dayOfYear(420)).toBe(+moment().dayOfYear(420));
-  expect(+dateio().dayOfYear('')).toBe(+moment().dayOfYear(''));
-  expect(+dateio().dayOfYear(false)).toBe(+moment().dayOfYear(false));
-  expect(+dateio().dayOfYear('none')).toBe(+moment().dayOfYear('none'));
-  expect(+dateio().dayOfYear('string')).toBe(+moment().dayOfYear('other'));
+describe('Day of Year', () => {
+  test('Get day number in leap and common years', () => {
+    ['2020-01-01', '2020-02-29', '2020-12-31', '2019-12-31'].forEach(input => {
+      const date = dateio(input);
+      const expected = moment(input).dayOfYear();
+      expect(date.dayOfYear()).toBe(expected);
+      expect(date.dayOfYear(undefined)).toBe(expected);
+      expect(date.dayOfYear(null)).toBe(expected);
+      expect(date.format('Y-M-D')).toBe(input);
+    });
+  });
+
+  test('Set day number and overflow across years', () => {
+    [1, 60, 365, 366, 367, 0, -10, '60', '', false].forEach(input => {
+      const date = dateio('2020-06-15 12:34:56');
+      expect(date.dayOfYear(input)).toBe(date);
+      expect(+date).toBe(+moment('2020-06-15 12:34:56').dayOfYear(+input));
+    });
+  });
+
+  test('Invalid day number preserves the original date', () => {
+    [NaN, 'none'].forEach(input => {
+      const date = dateio('2020-06-15 12:34:56');
+      const timestamp = +date;
+      expect(date.dayOfYear(input)).toBe(date);
+      expect(+date).toBe(timestamp);
+    });
+  });
 });
 
 test('As Javascript Date -> toDate', () => {

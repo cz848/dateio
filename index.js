@@ -1,10 +1,10 @@
+/* eslint-disable no-param-reassign */
 /**
  * 统一处理日期或格式化输出
  * Author: Tyler.Chao
  * github: https://github.com/cz848/dateio
  */
 
-/* eslint-disable no-param-reassign */
 // 位数不够前补0，为了更好的兼容，用slice替代padStart
 const zeroFill = (number, targetLength) => `00${number}`.slice(-targetLength || -2);
 
@@ -12,7 +12,7 @@ const zeroFill = (number, targetLength) => `00${number}`.slice(-targetLength || 
 const isDefined = value => value != null;
 
 // 匹配不同方法的正则
-const formatsRegExp = /MS|ms|[YMDWHISAUymdwhisau]/g;
+const formatsRegExp = /MS|ms|[YMDWHISAUZymdwhisau]/g;
 const getUnitRegExp = /^(?:MS|ms|[YMDWHISAUymdwhisau])$/;
 const setUnitRegExp = /^(?:ms|[Uymdwhisu])$/;
 const addUnitRegExp = /^([+-]?(?:\d*\.)?\d+)(ms|[ymdwhis])?$/;
@@ -42,6 +42,7 @@ const locale = config => {
 
 // from moment.js in order to keep the same result
 const monthDiff = (a, b) => {
+  if (a.d() < b.d()) return -monthDiff(b, a);
   const wholeMonthDiff = (b.y() - a.y()) * 12 + (b.m() - a.m());
   const anchor = a.clone().add(wholeMonthDiff, 'm');
   const anchor2 = a.clone().add(wholeMonthDiff + (b > anchor ? 1 : -1), 'm');
@@ -51,12 +52,8 @@ const monthDiff = (a, b) => {
 // 转换为可识别的日期格式
 const toDate = input => {
   if (!isDefined(input)) return new Date();
-  if (typeof input === 'string' && !/T.+(?:Z$)?/i.test(input)) {
-    if (/^\d{4}$/.test(input)) input += '/';
-    else input = input.replace(/-/g, '/');
-  } else if (Array.isArray(input)) {
-    input = new Date(input.slice(0, 3).join('/')).setHours(...input.slice(3), 0);
-  }
+  if (typeof input === 'string' && !/T.+(?:Z$)?/i.test(input)) input = input.replace(/^(\d{4})$/, '$1/').replace(/-/g, '/');
+  else if (Array.isArray(input)) input = new Date(input.slice(0, 3).join('/')).setHours(...input.slice(3), 0);
   return new Date(input);
 };
 
@@ -72,7 +69,7 @@ const set = (that, type, input) => {
   // 得到最终结果
   if (type === 'Day') that.add(input[0] - get(that, type), 'd');
   else that.$date[`set${type}`](...input);
-  // 修正月份误差
+  // 修正计算月份的误差，同步moment.js
   if (type === 'Month' && input.length === 1 && get(that, type) > (input[0] % 12) + (input[0] < 0 ? 13 : 1)) {
     that.add(`-${that.d()}d`);
   }
@@ -200,16 +197,23 @@ class DateIO {
     return this.a().toUpperCase();
   }
 
+  // UTC 偏移量
+  Z() {
+    const offset = this.$date.getTimezoneOffset();
+    const absOffset = Math.abs(offset);
+    return `${offset > 0 ? '-' : '+'}${zeroFill(absOffset / 60 | 0)}:${zeroFill(absOffset % 60)}`;
+  }
+
   // unix 偏移量 (毫秒)
   // 0...1571136267050
-  u(u) {
-    return isDefined(u) ? this.init(u) : +this;
+  u(input) {
+    return isDefined(input) ? this.init(input) : +this;
   }
 
   // Unix 时间戳 (秒)
   // 0...1542759768
-  U(U) {
-    return isDefined(U) ? this.init(U * 1e3) : Math.round(this / 1e3);
+  U(input) {
+    return isDefined(input) ? this.init(input * 1e3) : Math.round(this / 1e3);
   }
 
   // 获取以上格式的日期，每个unit对应其中一种格式
@@ -231,7 +235,7 @@ class DateIO {
   }
 
   valueOf() {
-    return this.$date.valueOf();
+    return +this.$date;
   }
 
   clone() {
@@ -285,7 +289,7 @@ class DateIO {
     const [, addend, u = unit || 'ms'] = pattern;
     // 年月转化为月，并四舍五入
     if (/^[ym]$/.test(u)) return this.m(this.m() + +(addend * unitStep[u]).toFixed(0));
-    return this.init(addend * (unitStep[u] || 0) + this.valueOf());
+    return this.init(addend * (unitStep[u] || 0) + this);
   }
 
   subtract(input, unit) {
@@ -295,7 +299,7 @@ class DateIO {
   // 是否为闰年
   isLeapYear() {
     const y = this.y();
-    return y % 100 ? y % 4 === 0 : y % 400 === 0;
+    return y % (y % 100 ? 4 : 400) === 0;
   }
 
   // 获取某月有多少天
@@ -306,10 +310,9 @@ class DateIO {
   // 获取当前日期是当年的第几天
   // 或者设置日期为当年的第几天
   dayOfYear(number) {
-    if (!arguments.length) return this.diff(`${this.y()}/1/1`, 'd') + 1;
+    if (!isDefined(number)) return this.diff(`${this.y()}/1/1`, 'd') + 1;
     // eslint-disable-next-line no-restricted-globals
-    if (!isNaN(number)) return this.m(1, +number);
-    return this;
+    return isNaN(number) ? this : this.m(1, +number);
   }
 
   // 比较两个日期是否具有相同的年/月/日/周/时/分/秒，默认精确比较到毫秒
