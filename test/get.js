@@ -17,7 +17,20 @@ global.console.warn = () => {}; // for moment.js
 test('Get Year', () => {
   expect(dateio().get('y')).toBe(moment().get('year'));
   expect(dateio().get('Y')).toBe(zeroFill(moment().get('year'), 4));
-  expect(dateio(1970, 3, 4).get('Y')).toBe(zeroFill(moment('1970-3-4').year(), 4));
+  expect(dateio('1970-03-04').get('Y')).toBe('1970');
+});
+
+test.each([
+  [-1, '-000001'],
+  [1, '0001'],
+  [10000, '+010000'],
+])('Get year %i and its date fields', (year, formatted) => {
+  const input = new Date(2020, 5, 15, 12, 34, 56, 123);
+  input.setFullYear(year);
+  const date = dateio(input);
+  expect(date.get('y')).toBe(year);
+  expect(date.get('Y')).toBe(formatted);
+  expect(date.format('M-D H:I:S.MS')).toBe('06-15 12:34:56.123');
 });
 
 test('Get Month', () => {
@@ -64,10 +77,18 @@ test('Get Unix timestamp', () => {
 test('Get unknown things', () => {
   expect(dateio().get('Unknown String')).toBeUndefined();
   expect(dateio().get('sdf')).toBeUndefined();
+  expect(dateio().get('YMD')).toBeUndefined();
+  expect(dateio().get('Y.')).toBeUndefined();
   expect(dateio().get('')).toBeUndefined();
   expect(dateio().get(null)).toBeUndefined();
   expect(dateio().get(false)).toBeUndefined();
   expect(dateio().get(undefined)).toBeUndefined();
   expect(dateio().get(NaN)).toBeUndefined();
   expect(dateio().get()).toBeUndefined();
+});
+
+test('Get fields from an invalid date', () => {
+  const date = dateio(NaN);
+  expect(date.get('Y')).toBeUndefined();
+  expect(date.get('Z')).toBeUndefined();
 });

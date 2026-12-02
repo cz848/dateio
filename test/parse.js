@@ -1,6 +1,7 @@
 import moment from 'moment';
 import MockDate from 'mockdate';
 import dateio from '../index';
+import packagedDateio from '..';
 
 beforeEach(() => {
   MockDate.set(new Date());
@@ -44,8 +45,7 @@ describe('Constructor', () => {
     expect(dateio(d).valueOf()).toBe(moment(d).valueOf());
     d = '2018-01';
     expect(dateio(d).valueOf()).toBe(moment(d).valueOf());
-    d = '2018';
-    expect(dateio(d).format()).toBe(moment(d).format(s));
+    expect(dateio('2018').format()).toBe('2018-01-01 00:00:00');
     d = '2018-05-02T11:12';
     expect(dateio(d).format()).toBe(moment(d).format(s));
     d = '2018-05-02T11:12:13.432Z';
@@ -102,6 +102,16 @@ describe('Constructor', () => {
     expect(dateio(null).toString().toLowerCase().replace(/ \(.+\)$/, '')).toBe(moment().toString().toLowerCase());
     expect(dateio(undefined).toString().toLowerCase().replace(/ \(.+\)$/, '')).toBe(moment(undefined).toString().toLowerCase());
     expect(dateio(NaN).toString().toLowerCase()).toBe(moment(NaN).toString().toLowerCase());
+  });
+
+  test('Package entry preserves input arrays and handles year-only and invalid dates', () => {
+    const parts = [2019, 10, 20, 15, 20, 45];
+    expect(packagedDateio(parts).format('Y-M-D H:I:S a')).toBe('2019-10-20 15:20:45 下午');
+    expect(parts).toEqual([2019, 10, 20, 15, 20, 45]);
+    expect(packagedDateio('2019').format()).toBe('2019-01-01 00:00:00');
+    expect(packagedDateio([2019]).format()).toBe('2019-01-01 00:00:00');
+    expect(packagedDateio(NaN).get('Y')).toBeUndefined();
+    expect(packagedDateio(NaN).format()).toBe('');
   });
 
   test('Number 0', () => {

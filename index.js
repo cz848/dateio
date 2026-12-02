@@ -4,42 +4,49 @@
  * github: https://github.com/cz848/dateio#get
  */
 
+const zeroFill = (number, length = 2) => `00000${number}`.slice(-length);
+const yearSlash = date => date.replace(/^\d{4}$/, '$&/');
+const formatsRegExp = /MS|ms|[YMDWHISAUZymdwhisau]/g;
+// 取值方法与 get() 中的单位和补零宽度按下标对应。
+const dateFields = 'FullYear Month Date Day Hours Minutes Seconds Hours TimezoneOffset Milliseconds'.split(' ');
+
 /* eslint-disable no-param-reassign */
 class DateIO {
   // 转换为可识别的日期格式
   constructor(input) {
-    if (input == null) input = Date.now();
-    else if (typeof input === 'string' && !/T.+(?:Z$)?/i.test(input)) input = input.replace(/^(\d{4})$/, '$1/').replace(/-/g, '/');
-    else if (Array.isArray(input)) input = new Date(input.slice(0, 3).join('/')).setHours(...input.slice(3), 0);
-    this.$date = new Date(input);
+    if (typeof input === 'string' && !/T./i.test(input)) input = yearSlash(input).replace(/-/g, '/');
+    else if (Array.isArray(input)) input = new Date(yearSlash(input.slice(0, 3).join('/'))).setHours(...input.slice(3), 0);
+    this.$date = new Date(input == null ? Date.now() : input);
   }
 
   // 获取不同格式的日期，每个unit对应一种格式
   get(unit) {
-    if (!unit) return;
     const date = this.$date;
-    if (isNaN(date)) return undefined;
-    let value;
-    if (/^[wu]$/i.test(unit)) {
-      value = {
-        w: date.getDay(),
-        W: '日一二三四五六'[date.getDay()],
-        u: +date,
-        U: Math.round(date / 1e3),
-      }[unit];
-    } else {
-      // 转换成中国时区并输出'2019-10-10T15:10:22:123Z'的形式，再解析出所需要的数值
-      value = new Date(+date - date.getTimezoneOffset() * 6e4).toISOString()
-        .replace(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}).(\d{3})Z$/i,
-          (...arg) => arg['_YMDHISMS'.search(unit.toUpperCase())] || '');
+    const token = String(unit);
+    if ((token.match(formatsRegExp) || 0)[0] !== token || isNaN(date)) return undefined;
+
+    const upper = token.toUpperCase();
+    const field = 'YMDWHISAZMS'.indexOf(upper);
+    // 通过校验的单位中，只有 U 和 u 不在字段表里。
+    if (field < 0) return token === 'U' ? Math.round(date / 1e3) : +date;
+
+    const value = date[`get${dateFields[field]}`]() + (field === 1);
+    if (field === 8) {
+      // eslint-disable-next-line prefer-template
+      return (value > 0 ? '-' : '+') + zeroFill(Math.abs(value / 60 | 0)) + ':' + zeroFill(Math.abs(value % 60));
     }
-    if (/^(?:ms|[ymdhis])$/.test(unit)) value -= 0;
-    return value || value === 0 ? value : undefined;
+    if (field === 7) return ['凌晨', '上午', '下午', '晚上'][value / 6 | 0];
+    if (token !== upper) return value;
+    if (field === 3) return '日一二三四五六'[value];
+    // 原生 Date 的年份在 32 位有符号整数范围内，负年份转无符号后大于 9999。
+    if (!field && (value >>> 0) >= 1e4) return (value < 0 ? '-' : '+') + zeroFill(Math.abs(value), 6);
+    // Y 和 MS 使用单独的宽度，其余字段沿用默认的两位。
+    return zeroFill(value, ({ 0: 4, 9: 3 })[field]);
   }
 
   // 利用格式化串格式化日期
   format(formats) {
-    return isNaN(this) ? '' : String(formats || 'Y-M-D H:I:S').replace(/MS|ms|[YMDWHISUymdwhisu]/g, unit => this.get(unit));
+    return isNaN(this) ? '' : String(formats || 'Y-M-D H:I:S').replace(formatsRegExp, unit => this.get(unit));
   }
 
   toString() {

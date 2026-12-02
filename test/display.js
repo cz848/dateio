@@ -17,6 +17,32 @@ test('Original methods', () => {
 });
 
 describe('Format', () => {
+  test.each([
+    [0, '凌晨'],
+    [6, '上午'],
+    [12, '下午'],
+    [18, '晚上'],
+  ])('Format the local time period at hour %i', (hour, period) => {
+    const date = dateio(new Date(2020, 0, 1, hour));
+    expect(date.get('a')).toBe(period);
+    expect(date.format('a/A')).toBe(`${period}/${period}`);
+  });
+
+  test.each([
+    [210, '-03:30'],
+    [-330, '+05:30'],
+    [0, '+00:00'],
+  ])('Format timezone offset %i as %s', (minutes, expected) => {
+    const date = dateio(new Date(2020, 0, 1));
+    const offset = jest.spyOn(date.$date, 'getTimezoneOffset').mockReturnValue(minutes);
+    try {
+      expect(date.get('Z')).toBe(expected);
+      expect(date.format('Z')).toBe(expected);
+    } finally {
+      offset.mockRestore();
+    }
+  });
+
   test('Format no formatStr', () => {
     expect(dateio().format()).toBe(moment().format('YYYY-MM-DD HH:mm:ss'));
   });
