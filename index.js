@@ -12,8 +12,8 @@ const zeroFill = (number, targetLength) => `00${number}`.slice(-targetLength || 
 const isDefined = value => value != null;
 
 // 匹配不同方法的正则
-const formatsRegExp = /MS|ms|[YMDWHISAUZymdwhisau]/g;
-const getUnitRegExp = /^(?:MS|ms|[YMDWHISAUymdwhisau])$/;
+const formatsRegExp = /\[([^\]]*)\]|MS|ms|[YMDWHISAUZymdwhisau]/g;
+const getUnitRegExp = /^(?:MS|ms|[YMDWHISAUZymdwhisau])$/;
 const setUnitRegExp = /^(?:ms|[Uymdwhisu])$/;
 const addUnitRegExp = /^([+-]?(?:\d*\.)?\d+)(ms|[ymdwhis])?$/;
 // 每个时间单位对应的毫秒数或月数
@@ -197,23 +197,30 @@ class DateIO {
     return this.a().toUpperCase();
   }
 
-  // UTC 偏移量
+  // UTC 偏移量 (分钟)
+  // 数值，东区为正、西区为负，如 UTC+08:00 为 480
+  utcOffset() {
+    return -Math.round(this.$date.getTimezoneOffset());
+  }
+
+  // UTC 偏移量 (字符串)
+  // 格式为 ±HH:mm，如 UTC+08:00 为 '+08:00'
   Z() {
-    const offset = this.$date.getTimezoneOffset();
+    const offset = this.utcOffset();
     const absOffset = Math.abs(offset);
-    return `${offset > 0 ? '-' : '+'}${zeroFill(absOffset / 60 | 0)}:${zeroFill(absOffset % 60)}`;
+    return `${offset < 0 ? '-' : '+'}${zeroFill(absOffset / 60 | 0)}:${zeroFill(absOffset % 60)}`;
   }
 
   // unix 偏移量 (毫秒)
   // 0...1571136267050
-  u(input) {
-    return isDefined(input) ? this.init(input) : +this;
+  u(u) {
+    return isDefined(u) ? this.init(u) : +this;
   }
 
   // Unix 时间戳 (秒)
   // 0...1542759768
-  U(input) {
-    return isDefined(input) ? this.init(input * 1e3) : Math.round(this / 1e3);
+  U(U) {
+    return isDefined(U) ? this.init(U * 1e3) : Math.round(this / 1e3);
   }
 
   // 获取以上格式的日期，每个unit对应其中一种格式
@@ -243,8 +250,12 @@ class DateIO {
   }
 
   // 利用格式化串格式化日期
+  // 方括号内的内容按字面量输出，不解析为占位符
   format(formats) {
-    return String(formats || 'Y-M-D H:I:S').replace(formatsRegExp, unit => this[unit]());
+    return String(formats || 'Y-M-D H:I:S').replace(
+      formatsRegExp,
+      (unit, literal) => (isDefined(literal) ? literal : this[unit]()),
+    );
   }
 
   // 开始于，默认ms

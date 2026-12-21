@@ -88,6 +88,49 @@ describe('Format', () => {
     expect(date.format('Z')).toBe(moment(date.toDate()).format('Z'));
   });
 
+  test.each([
+    [210, '-03:30'],
+    [-330, '+05:30'],
+  ])('Format timezone offset %i as %s', (minutes, expected) => {
+    const date = dateio('2018-05-02 01:10:00');
+    const offset = jest.spyOn(date.$date, 'getTimezoneOffset').mockReturnValueOnce(minutes);
+    const formatted = date.format('Z');
+    offset.mockRestore();
+    expect(formatted).toBe(expected);
+  });
+
+  test('Get UTC offset in minutes (utcOffset)', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.utcOffset()).toBe(-date.toDate().getTimezoneOffset());
+    expect(date.utcOffset()).toBe(moment(date.toDate()).utcOffset());
+    expect(date.get('z')).toBeNull();
+  });
+
+  test('Get UTC offset string through get(Z)', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.get('Z')).toBe(date.Z());
+    expect(date.get('Z')).toBe(moment(date.toDate()).format('Z'));
+  });
+
+  test.each([
+    [210, -210],
+    [-330, 330],
+  ])('Get UTC offset in minutes when getTimezoneOffset() is %i', (minutes, expected) => {
+    const date = dateio('2018-05-02 01:10:00');
+    const offset = jest.spyOn(date.$date, 'getTimezoneOffset').mockReturnValueOnce(minutes);
+    const actual = date.utcOffset();
+    offset.mockRestore();
+    expect(actual).toBe(expected);
+  });
+
+  test('Format escaped literal text', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.format('[Y-M-D] H:i')).toBe('Y-M-D 01:10');
+    expect(date.format('Y-M-D [z] [Z]')).toBe('2018-05-02 z Z');
+    expect(date.format('[[]Y[]]')).toBe('[2018]');
+    expect(date.format('[]Y')).toBe('2018');
+  });
+
   test('Format with formatStr', () => {
     const sundayDate = '2000-01-02';
     expect(dateio(sundayDate).format('Y M D w h i s')).toBe(moment(sundayDate).format('YYYY MM DD d H m s'));
