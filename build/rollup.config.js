@@ -1,5 +1,5 @@
 const babel = require('rollup-plugin-babel');
-const { terser } = require('rollup-plugin-terser');
+const { minifySync } = require('@swc/core');
 
 module.exports = config => {
   const { input, fileName, name } = config;
@@ -11,7 +11,12 @@ module.exports = config => {
       ],
       plugins: [
         babel(),
-        terser(),
+        {
+          name: 'swc',
+          renderChunk(code) {
+            return { code: minifySync(code, { compress: true, mangle: true }).code };
+          },
+        },
       ],
     },
     output: {

@@ -158,6 +158,18 @@ test('Set Millisecond', () => {
   expect(dateio().ms(1573908997062).valueOf()).toBe(dateio().ms(0) + dateio().u(1573908997062));
 });
 
+test('Set with array and sparse extra arguments', () => {
+  const day = '2020-01-10';
+  expect(dateio(day).d([5, 6]).format('Y-M-D')).toBe(day);
+  expect(dateio(day).set('d', [5, 6]).format('Y-M-D')).toBe(day);
+  expect(dateio(day).y(2021, undefined, undefined, 5).format('Y-M-D')).toBe('2021-01-10');
+  expect(dateio(day).set('y', 2021, undefined, undefined, 5).format('Y-M-D')).toBe('2021-01-10');
+  expect(dateio(`${day} 00:00:00`).h(1, undefined, undefined, undefined, 5).format('H:I')).toBe('01:00');
+  expect(dateio(`${day} 00:00:00`).set('h', 1, undefined, undefined, undefined, 5).format('H:I')).toBe('01:00');
+  expect(dateio.prototype.y.length).toBe(3);
+  expect(dateio.prototype.set.length).toBe(5);
+});
+
 test('Set Month and Year in last day of month', () => {
   const origin = dateio('2011-07-31T14:48:00.000Z');
   const setMonth = origin.clone().set('m', 1);

@@ -202,6 +202,14 @@ describe('Difference', () => {
   test('Unknown string diff', () => {
     expect(dateio().diff('2018-10-11', 'unknownString')).toBe(dateio().diff('2018-10-11', 'ms'));
   });
+
+  test('Fractional month diff past a clamped month end', () => {
+    const start = '2021-01-31 00:00:00';
+    const end = '2021-02-28 12:00:00';
+    const expected = moment(start).diff(moment(end), 'months', true);
+    expect(dateio(start).diff(end, 'm', true)).toBe(expected);
+    expect(dateio(end).diff(start, 'm', true)).toBe(-expected);
+  });
 });
 
 describe('Timestamp', () => {
