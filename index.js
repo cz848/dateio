@@ -237,6 +237,14 @@ class DateIO {
     return new Date(+this);
   }
 
+  toISOString() {
+    return this.$date.toISOString();
+  }
+
+  toJSON() {
+    return this.$date.toJSON();
+  }
+
   toString() {
     return this.$date.toString();
   }

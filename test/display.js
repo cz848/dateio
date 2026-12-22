@@ -269,3 +269,15 @@ test('As Javascript Date -> toDate', () => {
   jsDate.setFullYear(1970);
   expect(jsDate.toUTCString()).not.toBe(base.toString());
 });
+
+test('toISOString and toJSON', () => {
+  const date = dateio('2019-10-20 15:20:45.123');
+  const jsDate = date.toDate();
+  expect(date.toISOString()).toBe(jsDate.toISOString());
+  expect(date.toJSON()).toBe(jsDate.toJSON());
+  expect(JSON.stringify(date)).toBe(JSON.stringify(jsDate));
+
+  const invalid = dateio('invalid');
+  expect(invalid.toJSON()).toBeNull();
+  expect(() => invalid.toISOString()).toThrow(RangeError);
+});

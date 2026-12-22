@@ -397,6 +397,22 @@ dateio('2019-10-20').toDate().toISOString();
 dateio('2019-10-20').toDate().toUTCString();
 ```
 
+### 转换成 ISO 8601 字符串 `.toISOString()`
+
+等价于 `toDate().toISOString()`，返回 UTC 时间的 ISO 8601 字符串；无效日期会抛出 `RangeError`。
+
+```javascript
+dateio('2019-10-20').toISOString(); // '2019-10-19T16:00:00.000Z'
+```
+
+### 转换成 JSON 字符串 `.toJSON()`
+
+等价于 `toDate().toJSON()`：有效日期返回与 `toISOString()` 相同的字符串，无效日期返回 `null`。`JSON.stringify(dateio对象)` 会自动调用该方法，序列化结果与原生 `Date` 一致。
+
+```javascript
+dateio('2019-10-20').toJSON(); // '2019-10-19T16:00:00.000Z'
+```
+
 ### 转换成字符串 `.toString()`
 
 ```javascript
