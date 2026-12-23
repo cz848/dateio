@@ -7,7 +7,7 @@
     "lib": "lib"
   },
   "scripts": {
-    "build": "cross-env BABEL_ENV=build node build && npm run size",
+    "build": "cross-env BABEL_ENV=build node build && pnpm run size",
     "size": "size-limit && gzip-size dateio.min.js",
     "lint": "eslint index.js",
     "lint:jest": "eslint test/",
@@ -30,8 +30,17 @@
   "author": "Tyler Chao",
   "license": "MIT",
   "repository": "cz848/dateio#get",
+  "packageManager": "pnpm@10.34.10",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@swc/core",
+      "core-js",
+      "esbuild"
+    ]
+  },
   "devDependencies": {
-    "@size-limit/preset-small-lib": "^4.5.5",
+    "@size-limit/preset-small-lib": "^11.2.0",
+    "@swc/core": "^1.16.32",
     "babel-plugin-transform-es2015-modules-commonjs": "^6.26.2",
     "cross-env": "^7.0.2",
     "eslint": "^7.5.0",
@@ -44,7 +53,6 @@
     "mockdate": "^2.0.5",
     "moment": "^2.24.0",
     "rollup": "^2.22.1",
-    "rollup-plugin-terser": "^6.1.0",
-    "size-limit": "^4.5.5"
+    "size-limit": "^11.2.0"
   }
 }

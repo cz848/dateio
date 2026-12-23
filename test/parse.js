@@ -123,4 +123,13 @@ describe('Constructor', () => {
     expect(dateio(timestamp).valueOf()).toBe(moment(timestamp).valueOf());
     expect(dateio.U(timestamp / 1000).valueOf()).toBe(moment(timestamp).valueOf());
   });
+
+  test('Package build includes literal escaping and conversion methods', () => {
+    const date = packagedDateio('2019-10-20 01:02:03');
+    expect(date.format('[Y] Y')).toBe('Y 2019');
+    expect(date.utcOffset()).toBe(-date.$date.getTimezoneOffset());
+    expect(date.toDate()).toBeInstanceOf(Date);
+    expect(date.toISOString()).toBe(date.$date.toISOString());
+    expect(packagedDateio(date).format('Y-M-D')).toBe('2019-10-20');
+  });
 });

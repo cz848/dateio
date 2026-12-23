@@ -5,7 +5,7 @@ module.exports = {
     // eslint的解析器，需要安装对应的包
     parser: 'babel-eslint',
     // 指定es版本
-    ecmaVersion: 2019,
+    ecmaVersion: 2020,
     // 使用es模块
     sourceType: 'module',
   },
