@@ -5,3 +5,5 @@ coverage
 test
 jest.config.js
 index.html
+.pnpm-store/
+.workbuddy/
