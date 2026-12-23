@@ -5,14 +5,14 @@
  */
 
 // 判断参数是否定义
-const isDefined = input => [null, undefined].indexOf(input) < 0;
+const isDefined = input => input != null;
 
 // 匹配不同方法的正则
 const formatsRegExp = /\[([^\]]*)\]|Mo|mo|MS|ms|[YMDWHISAUZymdwhisau]/g;
 const getUnitRegExp = /^(?:Mo|mo|MS|ms|[YMDWHISAUZymdwhisau])$/;
 const setUnitRegExp = /^(?:ms|[Uymdwhisu])$/;
 const addUnitRegExp = /^([+-]?(?:\d*\.)?\d+)(ms|[ymdwhis])?$/;
-const validDateRegExp = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}).(\d{3})Z?$/i;
+const validDateRegExp = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}).(\d{3})Z?$/;
 // 每个时间单位对应的毫秒数或月数
 const unitStep = {
   ms: 1,
@@ -50,6 +50,7 @@ const locale = config => {
 
 // from moment.js in order to keep the same result
 const monthDiff = (a, b) => {
+  if (a.d < b.d) return -monthDiff(b, a);
   const wholeMonthDiff = (b.y - a.y) * 12 + (b.m - a.m);
   const anchor = a.clone().add(wholeMonthDiff, 'm');
   const anchor2 = a.clone().add(wholeMonthDiff + (b > anchor ? 1 : -1), 'm');
@@ -58,8 +59,8 @@ const monthDiff = (a, b) => {
 
 // 转换为可识别的日期格式https://eslint.org/docs/rules/no-param-reassign
 const toDate = input => {
-  if (!isDefined(input)) input = Date.now();
-  else if (typeof input === 'string' && !/T.+(?:Z$)?/i.test(input)) input = input.replace(/^(\d{4})$/, '$1/').replace(/-/g, '/');
+  if (input == null) input = Date.now();
+  else if (typeof input === 'string' && !/T./i.test(input)) input = input.replace(/^(\d{4})$/, '$1/').replace(/-/g, '/');
   else if (Array.isArray(input)) input = new Date(input.slice(0, 3).join('/')).setHours(...input.slice(3), 0);
   return new Date(input);
 };
@@ -103,10 +104,9 @@ class DateIO {
     // 0...1542759768
     this.U = Math.round(this.u / 1e3);
     // UTC 偏移量字符串
-    const offset = -Math.round(date.getTimezoneOffset());
-    const hours = `0${Math.floor(Math.abs(offset) / 60)}`.slice(-2);
-    const minutes = `0${Math.abs(offset) % 60}`.slice(-2);
-    this.Z = `${offset < 0 ? '-' : '+'}${hours}:${minutes}`;
+    const offset = -date.getTimezoneOffset();
+    const absOffset = Math.abs(offset);
+    this.Z = `${offset < 0 ? '-' : '+'}${`0${Math.floor(absOffset / 60)}`.slice(-2)}:${`0${absOffset % 60}`.slice(-2)}`;
     return this;
   }
 
@@ -121,11 +121,11 @@ class DateIO {
 
   set(unit = '', a, b, c, d) {
     // 遇到非法单位或值直接返回此对象
-    if (!setUnitRegExp.test(unit) || !isDefined(a) || isNaN(a)) return this;
+    if (!setUnitRegExp.test(unit) || a == null || isNaN(a)) return this;
     if (unit === 'w') return this.add(a - this.w, 'd');
     if (/u/i.test(unit)) return this.init(a * (unit === 'U' ? 1e3 : 1));
     // 处理月份，设置的时候需要-1
-    if (unit === 'y' && (b || b === 0)) b -= 1;
+    if (unit === 'y' && b != null) b -= 1;
     else if (unit === 'm') a -= 1;
     this.$date[`set${unitMap[unit]}`](...[a, b, c, d].filter(isDefined));
     return this.init(this.$date);
@@ -159,13 +159,14 @@ class DateIO {
   format(formats) {
     return String(formats || 'Y-M-D H:I:S').replace(
       formatsRegExp,
-      (unit, literal) => (isDefined(literal) ? literal : this[unit]),
+      (unit, literal) => (literal != null ? literal : this[unit]),
     );
   }
 
   // 开始于，默认ms
   startOf(unit, isEndOf) {
-    const formats = 'y m d h i s'.slice(0, 'y m d h i s'.indexOf(unit === 'w' ? 'd' : unit) + 1);
+    const list = 'y m d h i s';
+    const formats = list.slice(0, list.indexOf(unit === 'w' ? 'd' : unit) + 1);
     if (!formats) return this;
     if (unit === 'w') this.set('w', isEndOf ? 6 : 0);
     const dates = this.format(formats).split(' ');
@@ -198,10 +199,11 @@ class DateIO {
   // input: '7d', '-1m', '10y', '5.5h'等或数字。
   // unit: 'y', 'm', 'd', 'w', 'h', 'i', 's', 'ms'。
   add(input, unit) {
-    const pattern = String(input).match(addUnitRegExp);
+    const pattern = addUnitRegExp.exec(input);
     if (!pattern) return this;
 
-    const [, addend, addUnit = unit || 'ms'] = pattern;
+    const addend = pattern[1];
+    const addUnit = pattern[2] || unit || 'ms';
     // 年月转化为月，并四舍五入
     if (/^[ym]$/.test(addUnit)) return this.set('m', this.m + +(addend * unitStep[addUnit]).toFixed(0));
     return this.init(addend * (unitStep[addUnit] || 0) + this);
@@ -214,7 +216,7 @@ class DateIO {
   // 是否为闰年
   isLeapYear() {
     const { y } = this;
-    return y % 100 ? y % 4 === 0 : y % 400 === 0;
+    return y % (y % 100 ? 4 : 400) === 0;
   }
 
   // 获取某月有多少天
@@ -224,7 +226,7 @@ class DateIO {
 
   // 获取或设置日期为当年的第几天
   dayOfYear(number) {
-    if (!isDefined(number)) return this.diff(`${this.y}/1/1`, 'd') + 1;
+    if (number == null) return this.diff(`${this.y}/1/1`, 'd') + 1;
     return isNaN(number) ? this : this.set('m', 1, +number);
   }
 
