@@ -16,6 +16,12 @@ npm install dateio
 npm install cz848/dateio#get
 ```
 
+如果需要已压缩的 ES5+ 版本，请安装：
+
+```javascript
+npm install cz848/dateio#dev
+```
+
 # APIs
 
 　　dateio.js为`Date`对象创建了一个包装器，称为`DateIO`对象。`DateIO`对象又被`dateio`包装为一个函数，使得传入一个`DateIO`对象时返回它的新实例。以下方法要么返回具体值，要么返回一个`DateIO`对象以便可以链式调用。
