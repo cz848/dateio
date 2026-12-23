@@ -19,6 +19,32 @@ test('Original methods', () => {
 });
 
 describe('Format', () => {
+  test('Format escaped literal text', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.format('[Y-M-D] H:i')).toBe('Y-M-D 01:10');
+    expect(date.format('Y-M-D [z] [Z]')).toBe('2018-05-02 z Z');
+    expect(date.format('[[]Y[]]')).toBe('[2018]');
+    expect(date.format('[]Y')).toBe('2018');
+    expect(date.get('[Y]')).toBeUndefined();
+  });
+
+  test('Format UTC offset (Z)', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.get('Z')).toMatch(/^[+-]\d{2}:\d{2}$/);
+    expect(date.format('Z')).toBe(date.get('Z'));
+  });
+
+  test('Get UTC offset in minutes', () => {
+    const date = dateio('2018-05-02 01:10:00');
+    expect(date.utcOffset()).toBe(-date.$date.getTimezoneOffset());
+    const offset = jest.spyOn(date.$date, 'getTimezoneOffset').mockReturnValueOnce(210);
+    try {
+      expect(date.utcOffset()).toBe(-210);
+    } finally {
+      offset.mockRestore();
+    }
+  });
+
   test('Format no formatStr', () => {
     expect(dateio().format()).toBe(moment().format('YYYY-MM-DD HH:mm:ss'));
   });
@@ -184,4 +210,15 @@ test('As Javascript Date -> toDate', () => {
 
   jsDate.setFullYear(1970);
   expect(jsDate.toUTCString()).not.toBe(base.toString());
+});
+
+test('toISOString and toJSON', () => {
+  const date = dateio('2019-10-20');
+  expect(date.toISOString()).toBe(date.$date.toISOString());
+  expect(date.toJSON()).toBe(date.$date.toJSON());
+  expect(JSON.stringify(date)).toBe(JSON.stringify(date.$date));
+
+  const invalid = dateio('otherString');
+  expect(invalid.toJSON()).toBeNull();
+  expect(() => invalid.toISOString()).toThrow(RangeError);
 });

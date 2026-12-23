@@ -8,8 +8,8 @@
 const isDefined = input => [null, undefined].indexOf(input) < 0;
 
 // 匹配不同方法的正则
-const formatsRegExp = /Mo|mo|MS|ms|[YMDWHISAUymdwhisau]/g;
-const getUnitRegExp = /^(?:Mo|mo|MS|ms|[YMDWHISAUymdwhisau])$/;
+const formatsRegExp = /\[([^\]]*)\]|Mo|mo|MS|ms|[YMDWHISAUZymdwhisau]/g;
+const getUnitRegExp = /^(?:Mo|mo|MS|ms|[YMDWHISAUZymdwhisau])$/;
 const setUnitRegExp = /^(?:ms|[Uymdwhisu])$/;
 const addUnitRegExp = /^([+-]?(?:\d*\.)?\d+)(ms|[ymdwhis])?$/;
 const validDateRegExp = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}).(\d{3})Z?$/i;
@@ -56,7 +56,7 @@ const monthDiff = (a, b) => {
   return -(wholeMonthDiff + (b - anchor) / Math.abs(anchor2 - anchor)) || 0;
 };
 
-// 转换为可识别的日期格式
+// 转换为可识别的日期格式https://eslint.org/docs/rules/no-param-reassign
 const toDate = input => {
   if (!isDefined(input)) input = Date.now();
   else if (typeof input === 'string' && !/T.+(?:Z$)?/i.test(input)) input = input.replace(/^(\d{4})$/, '$1/').replace(/-/g, '/');
@@ -102,11 +102,21 @@ class DateIO {
     // 秒时间戳 (unix格式)
     // 0...1542759768
     this.U = Math.round(this.u / 1e3);
+    // UTC 偏移量字符串
+    const offset = -Math.round(date.getTimezoneOffset());
+    const hours = `0${Math.floor(Math.abs(offset) / 60)}`.slice(-2);
+    const minutes = `0${Math.abs(offset) % 60}`.slice(-2);
+    this.Z = `${offset < 0 ? '-' : '+'}${hours}:${minutes}`;
     return this;
   }
 
+  // UTC 偏移量（分钟，东区为正）
+  utcOffset() {
+    return -Math.round(this.$date.getTimezoneOffset());
+  }
+
   get(unit = '') {
-    return getUnitRegExp.test(unit) ? this[unit] : void 0;
+    return getUnitRegExp.test(unit) ? this[unit] : undefined;
   }
 
   set(unit = '', a, b, c, d) {
@@ -125,6 +135,14 @@ class DateIO {
     return new Date(+this);
   }
 
+  toISOString() {
+    return this.$date.toISOString();
+  }
+
+  toJSON() {
+    return this.$date.toJSON();
+  }
+
   toString() {
     return this.$date.toString();
   }
@@ -139,7 +157,10 @@ class DateIO {
 
   // 利用格式化串格式化日期
   format(formats) {
-    return String(formats || 'Y-M-D H:I:S').replace(formatsRegExp, unit => this[unit]);
+    return String(formats || 'Y-M-D H:I:S').replace(
+      formatsRegExp,
+      (unit, literal) => (isDefined(literal) ? literal : this[unit]),
+    );
   }
 
   // 开始于，默认ms
@@ -199,6 +220,12 @@ class DateIO {
   // 获取某月有多少天
   daysInMonth() {
     return this.clone().set('m', this.m + 1, 0).d;
+  }
+
+  // 获取或设置日期为当年的第几天
+  dayOfYear(number) {
+    if (!isDefined(number)) return this.diff(`${this.y}/1/1`, 'd') + 1;
+    return isNaN(number) ? this : this.set('m', 1, +number);
   }
 
   // 比较两个日期是否具有相同的年/月/日/周/时/分/秒，默认精确比较到毫秒

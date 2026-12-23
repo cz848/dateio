@@ -39,10 +39,12 @@ module.exports = {
     'no-console': 'off',
     // 禁用debugger
     'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'off',
-    // 禁止对 function 的参数进行重新赋值
-    'no-param-reassign': ['error', {
-      props: false,
-    }],
+    // 允许使用位运算符
+    'no-bitwise': 'off',
+    // 允许对函数参数重新赋值
+    'no-param-reassign': 'off',
+    // 允许使用 isNaN 等受限全局对象
+    'no-restricted-globals': 'off',
     // 除for循环外不允许++写法
     'no-plusplus': ['error', { allowForLoopAfterthoughts: true }],
     // 强制大括号内换行符的一致性

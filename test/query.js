@@ -10,6 +10,20 @@ afterEach(() => {
   MockDate.reset();
 });
 
+describe('Day of Year', () => {
+  test('Get day of year', () => {
+    expect(dateio('2019-01-01').dayOfYear()).toBe(1);
+    expect(dateio('2019-12-31').dayOfYear()).toBe(365);
+    expect(dateio('2020-12-31').dayOfYear()).toBe(366);
+  });
+
+  test('Set day of year', () => {
+    expect(dateio('2019-01-01').dayOfYear(60).format('Y-M-D')).toBe('2019-03-01');
+    const date = dateio('2019-01-01');
+    expect(date.dayOfYear('abc')).toBe(date);
+  });
+});
+
 describe('Is Same', () => {
   test('Compare to object', () => {
     const dayA = dateio();
